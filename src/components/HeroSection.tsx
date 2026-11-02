@@ -26,7 +26,7 @@ const workflowSteps = [
 export default function HeroSection() {
   return (
     <section className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-6 pb-12 pt-6 sm:px-10 sm:pb-16 lg:px-12">
-      <div className="w-full overflow-hidden rounded-lg border border-[#f0a500]/20 bg-[#131210]/75 shadow-2xl shadow-black/40 backdrop-blur-2xl">
+      <div className="w-full overflow-hidden rounded-lg border border-primary/20 bg-card/75 shadow-2xl shadow-black/40 backdrop-blur-2xl">
         <div className="grid gap-12 px-6 py-12 sm:px-10 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)] lg:gap-16 lg:px-16 lg:py-20">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#f0a500]">
@@ -34,19 +34,19 @@ export default function HeroSection() {
               freelance work
             </p>
 
-            <h1 className="mt-6 max-w-3xl text-5xl font-semibold leading-[0.96] tracking-[-0.055em] text-[#e8e0d0] sm:text-6xl lg:text-7xl">
+            <h1 className="mt-6 max-w-3xl text-5xl font-semibold leading-[0.96] tracking-[-0.055em] text-foreground sm:text-6xl lg:text-7xl">
               Freelance work,
               <span className="block text-[#f0a500]">with fewer unknowns.</span>
             </h1>
 
-            <p className="mt-7 max-w-xl text-base leading-7 text-[#aaa292] sm:text-lg">
+            <p className="mt-7 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
               Agree on the work, keep progress visible, and know what needs to
               happen before a project is marked complete.
             </p>
 
             <div className="mt-9 flex flex-wrap gap-4" id="get-started">
               <Link
-                className="group inline-flex items-center gap-3 rounded-sm bg-[#f0a500] px-5 py-3 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#0a0a0a] transition-all hover:-translate-y-0.5 hover:bg-[#ffcc44] cursor-pointer"
+                className="group inline-flex cursor-pointer items-center gap-3 rounded-sm bg-primary px-5 py-3 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-primary-foreground transition-all hover:-translate-y-0.5 hover:bg-primary/85"
                 href="/register-client"
               >
                 Start as a client
@@ -58,7 +58,7 @@ export default function HeroSection() {
                 </span>
               </Link>
               <Link
-                className="inline-flex items-center rounded-sm border border-[#60594d] px-5 py-3 font-mono text-xs font-medium uppercase tracking-[0.12em] text-[#d4ccbc] transition-all hover:-translate-y-0.5 hover:border-[#f0a500] hover:text-[#f0a500] cursor-pointer"
+                className="inline-flex cursor-pointer items-center rounded-sm border border-border px-5 py-3 font-mono text-xs font-medium uppercase tracking-[0.12em] text-foreground transition-all hover:-translate-y-0.5 hover:border-primary hover:text-primary"
                 href="/register-freelancer"
               >
                 Join as a freelancer
@@ -67,13 +67,13 @@ export default function HeroSection() {
           </div>
 
           <div className="flex items-center">
-            <div className="w-full rounded-md border border-[#f0a500]/25 bg-[#0d0c0b]/65 p-5 shadow-lg shadow-black/20">
+            <div className="w-full rounded-md border border-primary/25 bg-secondary/65 p-5 shadow-lg shadow-black/20">
               <div className="flex items-center justify-between pb-4">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#918a7c]">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                     Project status
                   </p>
-                  <p className="mt-1 text-lg font-medium text-[#e8e0d0]">
+                  <p className="mt-1 text-lg font-medium text-foreground">
                     API endpoints
                   </p>
                 </div>
@@ -86,20 +86,20 @@ export default function HeroSection() {
         </div>
 
         <div
-          className="grid border-t border-[#f0a500]/15 md:grid-cols-3"
+          className="grid border-t border-primary/15 md:grid-cols-3"
           id="how-it-works"
         >
           {workflowSteps.map((step, index) => (
             <article
-              className={`p-6 sm:p-8 ${index < workflowSteps.length - 1 ? "border-b border-[#f0a500]/15 md:border-b-0 md:border-r" : ""}`}
+              className={`p-6 sm:p-8 ${index < workflowSteps.length - 1 ? "border-b border-primary/15 md:border-b-0 md:border-r" : ""}`}
               id={step.id}
               key={step.number}
             >
-              <p className="font-mono text-xs text-[#f0a500]">{step.number}</p>
-              <h2 className="mt-5 text-lg font-medium text-[#e8e0d0]">
+              <p className="font-mono text-xs text-primary">{step.number}</p>
+              <h2 className="mt-5 text-lg font-medium text-foreground">
                 {step.title}
               </h2>
-              <p className="mt-2 max-w-xs text-sm leading-6 text-[#9d9587]">
+              <p className="mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
                 {step.description}
               </p>
             </article>
