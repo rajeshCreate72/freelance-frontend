@@ -1,11 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
 import { useJobs } from "@/hooks/queries/useJobs";
+import Link from "next/link";
 
 export default function JobsPage() {
-  const router = useRouter();
   const { data, isPending, isError, error, refetch } = useJobs();
   const jobs = data ?? [];
 
@@ -37,7 +35,7 @@ export default function JobsPage() {
         </div>
 
         {isPending ? (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-rows-auto">
             {[1, 2, 3, 4].map((item) => (
               <div
                 key={item}
@@ -75,27 +73,16 @@ export default function JobsPage() {
           </div>
         ) : (
           <div className="grid gap-4 md:grid-rows-auto">
-            {jobs.map((job) => (
-              <article
-                key={job.id}
-                className="rounded-lg border border-border bg-card p-6 transition-colors hover:border-ring"
-              >
-                <h3 className="text-xl font-semibold">{job.title}</h3>
+            {jobs?.map((job) => (
+              <Link key={job.id} href={`/jobs/${job.id}`} className="block">
+                <article className="rounded-xl border p-5 transition hover:shadow-md">
+                  <h2 className="text-lg font-semibold">{job.title}</h2>
 
-                <p className="mt-3 line-clamp-3 text-sm leading-6 text-muted-foreground">
-                  {job.description}
-                </p>
-
-                <div className="mt-6 flex items-center justify-between gap-4">
-                  <button
-                    className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-                    onClick={() => router.push(`/jobs/${job.id}`)}
-                    type="button"
-                  >
-                    View job
-                  </button>
-                </div>
-              </article>
+                  <p className="mt-2 text-muted-foreground">
+                    {job.description}
+                  </p>
+                </article>
+              </Link>
             ))}
           </div>
         )}

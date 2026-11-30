@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { useClientJobs, useClientProfile } from "@/hooks/queries/useClient";
 import { useCreateJob } from "@/hooks/mutations/useCreateJob";
+import CreateJobForm, {
+  type CreateJobFormData,
+} from "@/components/clients/dashboard/CreateJobForm";
 import {
   Card,
   CardContent,
@@ -14,56 +17,52 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useAuthToken } from "@/hooks/useAuthToken";
+import WalletConnectButton from "@/components/wallet/WalletConnectButton";
+import WalletBalance from "@/components/wallet/WalletBalance";
+import WalletNetworkStatus from "@/components/wallet/WalletNetworkStatus";
+import Link from "next/link";
+import { solToLamports } from "@/lib/utils";
+import { LogoutButton } from "@/components/ui/logout";
 
 export default function ClientDashboardPage() {
   const router = useRouter();
-  const [token, setToken] = useState<string | null>(null);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-
+  const token = useAuthToken();
   const profileQuery = useClientProfile(token);
   const jobsQuery = useClientJobs(token);
   const createJobMutation = useCreateJob(token ?? "");
 
   useEffect(() => {
-    const storedToken = localStorage.getItem("token");
+    if (token === undefined) return;
+    if (!token) router.replace("/login");
+  }, [router, token]);
 
-    if (!storedToken) {
-      router.replace("/login");
-      return;
-    }
-
-    setToken(storedToken);
-  }, [router]);
-
-  async function handleCreateJob(event: any) {
-    event.preventDefault();
-
+  async function handleCreateJob(data: CreateJobFormData) {
     if (!token) {
       toast.error("Please log in to create a job.");
-      return;
+      throw new Error("Please log in to create a job.");
     }
 
     try {
+      // The API contract currently accepts only title and description.
+      // Keep the budget out of the request until the backend persists it.
       await createJobMutation.mutateAsync({
-        title: title.trim(),
-        description: description.trim(),
+        title: data.title,
+        description: data.description,
+        budget_lamports: solToLamports(data.amount),
       });
-      setTitle("");
-      setDescription("");
-      toast.success("Job created successfully.");
+      toast.success("Job posted. The planned budget was not saved or funded.");
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Unable to create the job.",
-      );
+      const message =
+        error instanceof Error ? error.message : "Unable to create the job.";
+      toast.error(message);
+      throw error;
     }
   }
 
-  if (!token) {
+  if (token === undefined || !token) {
     return <p className="p-6">Redirecting to login...</p>;
   }
 
@@ -80,7 +79,10 @@ export default function ClientDashboardPage() {
               Manage your profile and job postings.
             </p>
           </div>
-          <ThemeToggle />
+          <div className="flex items-end justify-end gap-x-4">
+            <ThemeToggle />
+            <LogoutButton />
+          </div>
         </header>
 
         <Card>
@@ -88,13 +90,11 @@ export default function ClientDashboardPage() {
             <CardTitle>Profile</CardTitle>
             <CardDescription>Your client account information.</CardDescription>
           </CardHeader>
-
-          <CardContent>
+          <CardContent className="space-y-5">
             {profileQuery.isPending ? (
               <div className="space-y-3">
                 <Skeleton className="h-5 w-40" />
                 <Skeleton className="h-5 w-56" />
-                <Skeleton className="h-5 w-64" />
               </div>
             ) : profileQuery.isError ? (
               <p className="text-sm text-destructive">
@@ -117,63 +117,25 @@ export default function ClientDashboardPage() {
                 No profile information available.
               </p>
             )}
+
+            <div className="space-y-3 border-t pt-5">
+              <div>
+                <h3 className="font-semibold">Solana Wallet</h3>
+                <p className="text-sm text-muted-foreground">
+                  Connect your wallet to view its balance and network.
+                </p>
+              </div>
+              <WalletConnectButton />
+              <WalletBalance />
+              <WalletNetworkStatus />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Create a Job</CardTitle>
-            <CardDescription>
-              Publish a new job for freelancers.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent>
-            <form onSubmit={handleCreateJob} className="space-y-4">
-              <div className="space-y-2">
-                <label htmlFor="job-title" className="text-sm font-medium">
-                  Job title
-                </label>
-                <Input
-                  id="job-title"
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  placeholder="e.g. Build a landing page"
-                  required
-                  maxLength={200}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label
-                  htmlFor="job-description"
-                  className="text-sm font-medium"
-                >
-                  Description
-                </label>
-                <Textarea
-                  id="job-description"
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Describe the work and requirements..."
-                  required
-                  rows={5}
-                />
-              </div>
-
-              <Button
-                type="submit"
-                disabled={
-                  createJobMutation.isPending ||
-                  !title.trim() ||
-                  !description.trim()
-                }
-              >
-                {createJobMutation.isPending ? "Creating..." : "Create Job"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+        <CreateJobForm
+          onSubmit={handleCreateJob}
+          isPending={createJobMutation.isPending}
+        />
 
         <section className="space-y-4">
           <div>
@@ -182,7 +144,6 @@ export default function ClientDashboardPage() {
               Jobs you have posted.
             </p>
           </div>
-
           {jobsQuery.isPending ? (
             <div className="space-y-3">
               <Skeleton className="h-28 w-full" />
@@ -225,12 +186,17 @@ export default function ClientDashboardPage() {
                       <CardDescription>Status: {job.status}</CardDescription>
                     )}
                   </CardHeader>
-
                   <CardContent>
                     <p className="whitespace-pre-wrap text-sm">
                       {job.description}
                     </p>
                   </CardContent>
+                  <Link
+                    className="text-sm underline"
+                    href={`/client/dashboard/jobs/${job.id}`}
+                  >
+                    Open job details
+                  </Link>
                 </Card>
               ))}
             </div>

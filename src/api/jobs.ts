@@ -6,3 +6,9 @@ export async function getJobs(): Promise<Job[]> {
     method: "GET",
   });
 }
+
+export async function getJob(id: string): Promise<Job> {
+  return apiCall<Job>(`/jobs/${encodeURIComponent(id)}`, {
+    method: "GET",
+  });
+}

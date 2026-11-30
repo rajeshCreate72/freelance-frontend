@@ -20,23 +20,33 @@ export async function apiCall<T>(
     headers.Authorization = `Bearer ${options.token}`;
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
+  const requestOptions: RequestInit = {
     method: options.method ?? "GET",
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined,
-  });
+  };
 
-  // Get refresh token when request is unauthorised
+  const response = await fetch(`${API_URL}${path}`, requestOptions);
+
+  // Handle forbidden access
+  if (response.status === 403) {
+    window.location.href = "/403";
+    throw new Error("Forbidden");
+  }
+
+  // Handle expired access token
   if (response.status === 401 && options.token) {
     const refreshed = await refreshAuth();
 
     headers.Authorization = `Bearer ${refreshed.access_token}`;
 
-    const retryResponse = await fetch(`${API_URL}${path}`, {
-      method: options.method ?? "GET",
-      headers,
-      body: options.body ? JSON.stringify(options.body) : undefined,
-    });
+    const retryResponse = await fetch(`${API_URL}${path}`, requestOptions);
+
+    // Handle forbidden after retry
+    if (retryResponse.status === 403) {
+      window.location.href = "/403";
+      throw new Error("Forbidden");
+    }
 
     const retryData = await retryResponse.text();
 
@@ -78,7 +88,7 @@ export async function refreshAuth(): Promise<RefreshAuthResponse> {
   const data = await response.text();
 
   localStorage.removeItem("token");
-  localStorage.removeItem("refresh");
+  // localStorage.removeItem("refresh");
 
   if (!response.ok) {
     throw new Error(data || "Unable to refresh your session.");
@@ -88,6 +98,7 @@ export async function refreshAuth(): Promise<RefreshAuthResponse> {
 
   localStorage.setItem("token", refreshed.access_token);
   localStorage.setItem("refresh", refreshed.refresh_token);
+  localStorage.setItem("role", refreshed.role);
 
   return refreshed;
 }

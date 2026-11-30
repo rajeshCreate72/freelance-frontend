@@ -14,6 +14,7 @@ export function useLoginMutation() {
       // Keep localStorage keys: "token" and "refresh".
       localStorage.setItem("token", result.access_token);
       localStorage.setItem("refresh", result.refresh_token);
+      localStorage.setItem("role", result.role)
 
       return result;
     },

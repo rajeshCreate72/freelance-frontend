@@ -10,7 +10,7 @@ export function getMyJobs(token: string) {
 }
 
 export function createJob(token: string, data: CreateJobRequest) {
-  return apiCall<{ message: string }>("/jobs", {
+  return apiCall<Job>("/jobs", {
     method: "POST",
     token,
     body: data,

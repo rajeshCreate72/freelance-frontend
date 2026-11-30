@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 const VIEWBOX_WIDTH = 1440;
@@ -131,9 +130,7 @@ function wavePath(
     const angle = progress * cycles * Math.PI * 2 + phase;
     const y = centerY + amplitude * Math.sin(angle);
 
-    points.push(
-      `${i === 0 ? "M" : "L"} ${x.toFixed(3)} ${y.toFixed(3)}`,
-    );
+    points.push(`${i === 0 ? "M" : "L"} ${x.toFixed(3)} ${y.toFixed(3)}`);
   }
 
   return points.join(" ");
@@ -141,13 +138,8 @@ function wavePath(
 
 export default function SineWave() {
   const reduceMotion = useReducedMotion();
-  const [hasMounted, setHasMounted] = useState(false);
 
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
-
-  const shouldAnimate = hasMounted && !reduceMotion;
+  const shouldAnimate = !reduceMotion;
 
   return (
     <svg

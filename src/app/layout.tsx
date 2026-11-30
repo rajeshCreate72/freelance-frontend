@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
-import QueryProvider from "@/providers/QueryProvider";
+import AppProviders from "@/providers/AppProviders";
+import "@solana/wallet-adapter-react-ui/styles.css";
 import Script from "next/script";
 
 const futura = localFont({
@@ -66,7 +68,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
@@ -76,6 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <Script
+          id="theme-initialization"
           dangerouslySetInnerHTML={{
             __html:
               "try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}",
@@ -83,10 +86,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col">
-        <QueryProvider>
+        <AppProviders>
           {children}
           <Toaster />
-        </QueryProvider>
+        </AppProviders>
       </body>
     </html>
   );

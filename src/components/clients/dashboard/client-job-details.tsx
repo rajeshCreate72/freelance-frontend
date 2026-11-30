@@ -1,0 +1,130 @@
+"use client";
+
+import Link from "next/link";
+
+import { useAuthToken } from "@/hooks/useAuthToken";
+import { useClientJobs } from "@/hooks/queries/useClient";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+interface ClientJobDetailsProps {
+  jobId: string;
+}
+
+function formatLamports(value: string): string {
+  const digits = value.trim();
+
+  if (!/^\d+$/.test(digits)) {
+    throw new Error("Invalid lamports value");
+  }
+
+  const padded = digits.padStart(10, "0");
+  const whole = padded.slice(0, -9).replace(/^0+(?=\d)/, "");
+  const fraction = padded.slice(-9).replace(/0+$/, "");
+
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+export default function ClientJobDetails({ jobId }: ClientJobDetailsProps) {
+  const token = useAuthToken();
+  const jobsQuery = useClientJobs(token);
+
+  if (jobsQuery.isPending) {
+    return <p className="p-6">Loading job...</p>;
+  }
+
+  if (jobsQuery.isError) {
+    return (
+      <main className="mx-auto max-w-3xl space-y-4 p-6">
+        <p className="text-destructive">
+          {jobsQuery.error instanceof Error
+            ? jobsQuery.error.message
+            : "Unable to load this job."}
+        </p>
+        <Button
+          variant="outline"
+          disabled={jobsQuery.isFetching}
+          onClick={() => void jobsQuery.refetch()}
+        >
+          {jobsQuery.isFetching ? "Retrying..." : "Retry"}
+        </Button>
+      </main>
+    );
+  }
+
+  const job = (jobsQuery.data ?? []).find((item) => item.id === jobId);
+
+  if (!job) {
+    return (
+      <main className="mx-auto max-w-3xl space-y-4 p-6">
+        <p>Job not found in your client account.</p>
+        <Link className="underline" href="/client/dashboard">
+          Back to dashboard
+        </Link>
+      </main>
+    );
+  }
+
+  const budgetLamports =
+    "budget_lamports" in job &&
+    typeof job.budget_lamports === "string" &&
+    job.budget_lamports.length > 0
+      ? job.budget_lamports
+      : null;
+
+  const funded =
+    "funded" in job && typeof job.funded === "boolean" ? job.funded : null;
+
+  return (
+    <main className="mx-auto max-w-3xl space-y-6 p-6">
+      <Link className="text-sm underline" href="/client/dashboard">
+        ← Back to dashboard
+      </Link>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{job.title}</CardTitle>
+          <CardDescription>Job ID: {job.id}</CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          <section>
+            <h2 className="font-semibold">Description</h2>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
+              {job.description}
+            </p>
+          </section>
+
+          {budgetLamports !== null && (
+            <section>
+              <h2 className="font-semibold">Budget</h2>
+              <p className="mt-1 text-sm">
+                {formatLamports(budgetLamports)} SOL
+              </p>
+            </section>
+          )}
+
+          {funded !== null && (
+            <section>
+              <h2 className="font-semibold">Escrow</h2>
+              <p className="mt-1 text-sm">{funded ? "Funded" : "Not funded"}</p>
+            </section>
+          )}
+
+          <Link
+            href={`/client/dashboard/jobs/${job.id}/applications`}
+            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            View applicants
+          </Link>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

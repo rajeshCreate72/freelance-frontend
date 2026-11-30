@@ -17,7 +17,7 @@ export default function RegisterFreelancerPage() {
   const router = useRouter();
   const registerMutation = useRegisterFreelancerMutation();
 
-  async function handleSubmit(event: any) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
@@ -37,7 +37,11 @@ export default function RegisterFreelancerPage() {
               : "Unable to create your freelancer account.",
         },
       );
-      router.push("/jobs");
+      sessionStorage.setItem(
+        "registrationSuccess",
+        "Freelancer account created. Please log in.",
+      );
+      router.replace("/login");
     } catch {
       // toast.promise already displays the error.
     }
@@ -157,9 +161,6 @@ export default function RegisterFreelancerPage() {
                 Sign in
               </Link>
             </p>
-            <Link className="mt-6 inline-block" href="/">
-              Back to Homepage
-            </Link>
           </div>
         </motion.section>
       </AnimatePresence>

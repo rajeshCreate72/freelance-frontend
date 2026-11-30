@@ -30,8 +30,8 @@ export default function HeroSection() {
         <div className="grid gap-12 px-6 py-12 sm:px-10 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)] lg:gap-16 lg:px-16 lg:py-20">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#f0a500]">
-              <span className="text-[#e87c1e]">// </span>Project workflow for
-              freelance work
+              <span className="text-[#e87c1e]">{" // "} </span>Project workflow
+              for freelance work
             </p>
 
             <h1 className="mt-6 max-w-3xl text-5xl font-semibold leading-[0.96] tracking-[-0.055em] text-foreground sm:text-6xl lg:text-7xl">

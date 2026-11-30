@@ -1,13 +1,13 @@
 export type Job = {
   id: string;
+  client_id: string;
   title: string;
   description: string;
-  budget: number;
-  created_at?: string;
+  created_at: string;
 };
 
 export type JobsPageState = {
-  jobs: Array<Job>;
+  jobs: Job[];
   isLoading: boolean;
   error: string | null;
 };

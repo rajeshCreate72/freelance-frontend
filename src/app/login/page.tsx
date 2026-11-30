@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLoginMutation } from "@/hooks/mutations/useAuthMutations";
+import { X } from "lucide-react";
 
 const inputClassName =
   "w-full rounded-sm border border-input bg-card px-4 py-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring";
@@ -17,8 +18,19 @@ export default function LoginPage() {
   const loginMutation = useLoginMutation();
 
   useEffect(() => {
-    if (localStorage.getItem("token")) {
-      router.replace("/clients/dashboard");
+    const token = localStorage.getItem("token");
+    const role = localStorage.getItem("role");
+
+    if (token) {
+      router.replace(
+        role === "freelancer" ? "/freelancer/dashboard" : "/client/dashboard",
+      );
+    }
+
+    const registrationSuccess = sessionStorage.getItem("registrationSuccess");
+    if (registrationSuccess) {
+      toast.success(registrationSuccess);
+      sessionStorage.removeItem("registrationSuccess");
     }
   }, [router]);
 
@@ -28,11 +40,16 @@ export default function LoginPage() {
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
+    const result = await loginMutation.mutateAsync({ email, password });
 
     try {
       await loginMutation.mutateAsync({ email, password });
       toast.success("Login successful");
-      router.replace("/clients/dashboard");
+      router.replace(
+        result.role === "freelancer"
+          ? "/freelancer/dashboard"
+          : "/client/dashboard",
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to log in.");
     }
@@ -40,6 +57,15 @@ export default function LoginPage() {
 
   return (
     <main className="relative isolate min-h-screen overflow-hidden bg-background text-foreground transition-colors">
+      <div className="absolute left-4 top-4 z-20 hidden md:block sm:right-6 sm:top-6">
+        <button
+          aria-label="Return to home"
+          onClick={() => router.replace("/")}
+          type="button"
+        >
+          <X className="size-6" />
+        </button>
+      </div>
       <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
         <ThemeToggle />
       </div>
@@ -114,15 +140,25 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-muted-foreground">
-              Need an account?{" "}
-              <Link
-                className="font-medium text-[#f0a500] transition-colors hover:text-[#ffcc44]"
-                href="/register-client"
-              >
-                Register as a client
-              </Link>
-            </p>
+            <div className="mt-6 space-y-3 text-center text-sm text-muted-foreground">
+              <p>Need an account?</p>
+
+              <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                <Link
+                  className="inline-flex items-center justify-center rounded-sm border border-[#f0a500]/60 px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#ffcc44] transition-all hover:-translate-y-0.5 hover:border-[#ffcc44] hover:bg-[#f0a500]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffcc44]"
+                  href="/register-client"
+                >
+                  Register as a client
+                </Link>
+
+                <Link
+                  className="inline-flex items-center justify-center rounded-sm border border-[#f0a500]/60 px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#ffcc44] transition-all hover:-translate-y-0.5 hover:border-[#ffcc44] hover:bg-[#f0a500]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffcc44]"
+                  href="/register-freelancer"
+                >
+                  Register as a freelancer
+                </Link>
+              </div>
+            </div>
           </div>
         </motion.section>
       </AnimatePresence>

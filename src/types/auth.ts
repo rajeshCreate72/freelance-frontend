@@ -10,6 +10,7 @@ export type LoginResponse = {
   token_type: "Bearer";
   expires_in: number;
   refresh_token: string;
+  role: string;
 };
 
 export type AuthAPIState = {
@@ -25,4 +26,5 @@ export type RefreshAuthRequest = {
 export type RefreshAuthResponse = {
   access_token: string;
   refresh_token: string;
+  role: string;
 };

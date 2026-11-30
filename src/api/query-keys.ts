@@ -10,4 +10,9 @@ export const queryKeys = {
 
     jobs: (clientId: string) => ["client", clientId, "jobs"] as const,
   },
+  
+  freelancer: {
+    profile: () => ["freelancer", "profile"] as const,
+    applications: () => ["freelancer", "applications"] as const,
+  },
 };

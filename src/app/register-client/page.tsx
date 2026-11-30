@@ -37,7 +37,11 @@ export default function RegisterClientPage() {
               : "Unable to create client account.",
         },
       );
-      router.push("/login");
+      sessionStorage.setItem(
+        "registrationSuccess",
+        "Client account created. Please log in.",
+      );
+      router.replace("/login");
     } catch {
       // toast.promise already displays the error.
     }
