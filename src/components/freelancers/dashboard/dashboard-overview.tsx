@@ -5,7 +5,9 @@ import { useAuthToken } from "@/hooks/useAuthToken";
 import { useJobs } from "@/hooks/queries/useJobs";
 import { useFreelancerApplications } from "@/hooks/queries/useFreelancerApplications";
 import WalletConnectButton from "@/components/wallet/WalletConnectButton";
+import WalletLinkButton from "@/components/wallet/WalletLinkButton";
 import WalletBalance from "@/components/wallet/WalletBalance";
+import { LogoutButton } from "@/components/ui/logout";
 
 export default function DashboardOverview() {
   const token = useAuthToken();
@@ -86,6 +88,7 @@ export default function DashboardOverview() {
 
         <div className="mt-4">
           <WalletConnectButton />
+          <WalletLinkButton />
           <WalletBalance />
         </div>
       </div>

@@ -117,12 +117,19 @@ export default function ClientJobDetails({ jobId }: ClientJobDetailsProps) {
             </section>
           )}
 
-          <Link
-            href={`/client/dashboard/jobs/${job.id}/applications`}
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            View applicants
-          </Link>
+          {!job.assignment_status && (
+            <Link
+              href={"/client/dashboard/jobs/" + job.id + "/applications"}
+              className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              View applicants
+            </Link>
+          )}
+          {job.assignment_status && (
+            <p className="text-sm text-muted-foreground">
+              Freelancer selected · {job.assignment_status}
+            </p>
+          )}
         </CardContent>
       </Card>
     </main>

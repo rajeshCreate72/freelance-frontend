@@ -1,14 +1,22 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { useClientJobs, useClientProfile } from "@/hooks/queries/useClient";
+import { apiCall } from "@/api";
+import { useClientJobs, useClientProfile, clientQueryKeys } from "@/hooks/queries/useClient";
 import { useCreateJob } from "@/hooks/mutations/useCreateJob";
 import CreateJobForm, {
   type CreateJobFormData,
 } from "@/components/clients/dashboard/CreateJobForm";
+import { useAuthToken } from "@/hooks/useAuthToken";
+import { solToLamports } from "@/lib/utils";
+import { LogoutButton } from "@/components/ui/logout";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -16,28 +24,82 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { useAuthToken } from "@/hooks/useAuthToken";
+import { Dialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
 import WalletConnectButton from "@/components/wallet/WalletConnectButton";
 import WalletBalance from "@/components/wallet/WalletBalance";
 import WalletNetworkStatus from "@/components/wallet/WalletNetworkStatus";
-import Link from "next/link";
-import { solToLamports } from "@/lib/utils";
-import { LogoutButton } from "@/components/ui/logout";
+import WalletLinkButton from "@/components/wallet/WalletLinkButton";
+import FundEscrowButton from "@/components/clients/dashboard/fund-escrow-button";
+import type { Job } from "@/types/client";
 
 export default function ClientDashboardPage() {
   const router = useRouter();
   const token = useAuthToken();
   const profileQuery = useClientProfile(token);
   const jobsQuery = useClientJobs(token);
+  const queryClient = useQueryClient();
+  const escrowSyncInFlight = useRef(new Set<string>());
   const createJobMutation = useCreateJob(token ?? "");
+  const [createJobOpen, setCreateJobOpen] = useState(false);
 
   useEffect(() => {
     if (token === undefined) return;
     if (!token) router.replace("/login");
   }, [router, token]);
+
+  useEffect(() => {
+    if (!token || !jobsQuery.data) return;
+
+    // Only assigned jobs can have a canonical escrow PDA to verify. Jobs
+    // already marked funded have already been synchronized to the database.
+    const jobsToSync = jobsQuery.data.filter(
+      (job) =>
+        Boolean(job.assignment_status) &&
+        job.funded !== true &&
+        !escrowSyncInFlight.current.has(job.id),
+    );
+    if (jobsToSync.length === 0) return;
+
+    for (const job of jobsToSync) escrowSyncInFlight.current.add(job.id);
+
+    void Promise.all(
+      jobsToSync.map(async (job) => {
+        try {
+          const result = await apiCall<{ job_id: string; funded: boolean }>(
+            `/jobs/${job.id}/escrow/verify-funding`,
+            { method: "POST", token },
+          );
+          if (result.funded) {
+            queryClient.setQueryData<Job[]>(clientQueryKeys.jobs, (current) =>
+              current?.map((currentJob) =>
+                currentJob.id === result.job_id
+                  ? { ...currentJob, funded: true }
+                  : currentJob,
+              ),
+            );
+          }
+          return null;
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : "Escrow verification failed";
+          // An assigned job may not have been funded yet; that is an expected
+          // result while reconciling on dashboard load.
+          if (message.toLowerCase().includes("escrow is not funded")) return null;
+          return message;
+        } finally {
+          escrowSyncInFlight.current.delete(job.id);
+        }
+      }),
+    ).then((errors) => {
+      const failures = errors.filter((message): message is string => message !== null);
+      if (failures.length > 0) {
+        toast.error(
+          `Could not verify escrow for ${failures.length} assigned job${failures.length === 1 ? "" : "s"}. Check wallet links and backend Solana RPC configuration.`,
+        );
+      }
+    });
+  }, [jobsQuery.data, queryClient, token]);
 
   async function handleCreateJob(data: CreateJobFormData) {
     if (!token) {
@@ -46,14 +108,13 @@ export default function ClientDashboardPage() {
     }
 
     try {
-      // The API contract currently accepts only title and description.
-      // Keep the budget out of the request until the backend persists it.
       await createJobMutation.mutateAsync({
         title: data.title,
         description: data.description,
         budget_lamports: solToLamports(data.amount),
       });
-      toast.success("Job posted. The planned budget was not saved or funded.");
+      toast.success("Job posted.");
+      setCreateJobOpen(false);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Unable to create the job.";
@@ -70,138 +131,191 @@ export default function ClientDashboardPage() {
   const jobs = jobsQuery.data ?? [];
 
   return (
-    <main className="min-h-screen bg-background text-foreground transition-colors">
-      <div className="mx-auto w-full max-w-5xl space-y-8 p-6">
-        <header className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-            <p className="text-muted-foreground">
-              Manage your profile and job postings.
-            </p>
-          </div>
-          <div className="flex items-end justify-end gap-x-4">
-            <ThemeToggle />
-            <LogoutButton />
-          </div>
-        </header>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Profile</CardTitle>
-            <CardDescription>Your client account information.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            {profileQuery.isPending ? (
-              <div className="space-y-3">
-                <Skeleton className="h-5 w-40" />
-                <Skeleton className="h-5 w-56" />
-              </div>
-            ) : profileQuery.isError ? (
-              <p className="text-sm text-destructive">
-                {profileQuery.error instanceof Error
-                  ? profileQuery.error.message
-                  : "Unable to load profile."}
+    <main className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6 md:flex-row">
+        <aside className="w-full shrink-0 md:w-64">
+          <div className="sticky top-6 space-y-5 rounded-xl border bg-card p-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+                Client workspace
               </p>
-            ) : profile ? (
-              <div className="space-y-2">
-                <p>
-                  <span className="font-medium">Username:</span>{" "}
-                  {profile.username}
-                </p>
-                <p>
-                  <span className="font-medium">Email:</span> {profile.email}
-                </p>
-              </div>
-            ) : (
-              <p className="text-muted-foreground">
-                No profile information available.
-              </p>
-            )}
-
-            <div className="space-y-3 border-t pt-5">
-              <div>
-                <h3 className="font-semibold">Solana Wallet</h3>
-                <p className="text-sm text-muted-foreground">
-                  Connect your wallet to view its balance and network.
-                </p>
-              </div>
-              <WalletConnectButton />
-              <WalletBalance />
-              <WalletNetworkStatus />
+              <h1 className="mt-1 text-xl font-bold">Dashboard</h1>
             </div>
-          </CardContent>
-        </Card>
 
-        <CreateJobForm
-          onSubmit={handleCreateJob}
-          isPending={createJobMutation.isPending}
-        />
-
-        <section className="space-y-4">
-          <div>
-            <h2 className="text-xl font-semibold">Your Jobs</h2>
-            <p className="text-sm text-muted-foreground">
-              Jobs you have posted.
-            </p>
-          </div>
-          {jobsQuery.isPending ? (
-            <div className="space-y-3">
-              <Skeleton className="h-28 w-full" />
-              <Skeleton className="h-28 w-full" />
-            </div>
-          ) : jobsQuery.isError ? (
-            <Card>
-              <CardContent className="py-6">
-                <p className="text-sm text-destructive">
-                  {jobsQuery.error instanceof Error
-                    ? jobsQuery.error.message
-                    : "Unable to load your jobs."}
-                </p>
+            <nav className="space-y-2">
+              <Dialog.Root open={createJobOpen} onOpenChange={setCreateJobOpen}>
                 <Button
-                  className="mt-3"
-                  variant="outline"
-                  disabled={jobsQuery.isFetching}
-                  onClick={() => void jobsQuery.refetch()}
+                  className="w-full justify-start"
+                  onClick={() => setCreateJobOpen(true)}
                 >
-                  {jobsQuery.isFetching ? "Retrying..." : "Retry"}
+                  + Create a job
                 </Button>
-              </CardContent>
-            </Card>
-          ) : jobs.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 text-center">
-                <p className="font-medium">No jobs yet</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Create your first job using the form above.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4">
-              {jobs.map((job) => (
-                <Card key={job.id}>
-                  <CardHeader>
-                    <CardTitle>{job.title}</CardTitle>
-                    {job.status && (
-                      <CardDescription>Status: {job.status}</CardDescription>
-                    )}
-                  </CardHeader>
-                  <CardContent>
-                    <p className="whitespace-pre-wrap text-sm">
-                      {job.description}
-                    </p>
-                  </CardContent>
-                  <Link
-                    className="text-sm underline"
-                    href={`/client/dashboard/jobs/${job.id}`}
-                  >
-                    Open job details
-                  </Link>
-                </Card>
-              ))}
+
+                <Dialog.Portal>
+                  <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/50 transition-opacity duration-300 data-[open]:opacity-100 data-[closed]:opacity-0" />
+
+                  <Dialog.Viewport className="fixed inset-0 z-50 flex justify-end overflow-hidden">
+                    <Dialog.Popup className="h-full w-full max-w-xl overflow-y-auto border-l bg-background p-6 shadow-xl outline-none transition-transform duration-300 data-[open]:translate-x-0 data-[closed]:translate-x-full">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <Dialog.Title className="text-xl font-semibold">
+                            Create a job
+                          </Dialog.Title>
+                          <Dialog.Description className="mt-1 text-sm text-muted-foreground">
+                            Add the project details and budget.
+                          </Dialog.Description>
+                        </div>
+
+                        <Dialog.Close
+                          aria-label="Close create job panel"
+                          className="rounded-md px-3 py-2 text-sm hover:bg-muted"
+                        >
+                          <X size={20} />
+                        </Dialog.Close>
+                      </div>
+
+                      <div className="mt-6">
+                        <CreateJobForm
+                          onSubmit={handleCreateJob}
+                          isPending={createJobMutation.isPending}
+                        />
+                      </div>
+                    </Dialog.Popup>
+                  </Dialog.Viewport>
+                </Dialog.Portal>
+              </Dialog.Root>
+            </nav>
+
+            <div className="flex items-center justify-between border-t pt-4">
+              <ThemeToggle />
+              <LogoutButton />
             </div>
-          )}
-        </section>
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1 space-y-6">
+          <section id="profile">
+            <Card>
+              <CardHeader>
+                <CardTitle>Profile</CardTitle>
+                <CardDescription>
+                  Your client account information.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {profileQuery.isPending ? (
+                  <div className="space-y-3">
+                    <Skeleton className="h-5 w-40" />
+                    <Skeleton className="h-5 w-56" />
+                  </div>
+                ) : profileQuery.isError ? (
+                  <p className="text-sm text-destructive">
+                    {profileQuery.error instanceof Error
+                      ? profileQuery.error.message
+                      : "Unable to load profile."}
+                  </p>
+                ) : profile ? (
+                  <div className="space-y-2 text-sm">
+                    <p>
+                      <span className="font-medium">Username:</span>{" "}
+                      {profile.username}
+                    </p>
+                    <p>
+                      <span className="font-medium">Email:</span>{" "}
+                      {profile.email}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No profile information available.
+                  </p>
+                )}
+                <div className="space-y-3 border-t pt-5">
+                  <div>
+                    <h3 className="font-semibold">Solana Wallet</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Connect your wallet to view its balance and network.
+                    </p>
+                  </div>
+
+                  <WalletConnectButton />
+                  <WalletLinkButton />
+                  <WalletBalance />
+                  <WalletNetworkStatus />
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+
+          <section id="your-jobs" className="space-y-4">
+            <div>
+              <h2 className="text-xl font-semibold">Your Jobs</h2>
+              <p className="text-sm text-muted-foreground">
+                Review applicants and manage your postings.
+              </p>
+            </div>
+
+            {jobsQuery.isPending ? (
+              <div className="space-y-3">
+                <Skeleton className="h-28 w-full" />
+                <Skeleton className="h-28 w-full" />
+              </div>
+            ) : jobsQuery.isError ? (
+              <Card>
+                <CardContent className="py-6">
+                  <p className="text-sm text-destructive">
+                    {jobsQuery.error instanceof Error
+                      ? jobsQuery.error.message
+                      : "Unable to load your jobs."}
+                  </p>
+                </CardContent>
+              </Card>
+            ) : jobs.length === 0 ? (
+              <Card>
+                <CardContent className="py-8 text-center">
+                  <p className="font-medium">No jobs yet</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Create your first job using the button in the sidebar.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4">
+                {jobs.map((job) => (
+                  <Card key={job.id}>
+                    <CardHeader>
+                      <CardTitle>{job.title}</CardTitle>
+                      {job.status && (
+                        <CardDescription>Status: {job.status}</CardDescription>
+                      )}
+                    </CardHeader>
+
+                    <CardContent className="space-y-4">
+                      <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                        {job.description}
+                      </p>
+
+                      {!job.assignment_status && (
+                        <a
+                          className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                          href={"/client/dashboard/jobs/" + job.id + "/applications"}
+                        >
+                          View applicants
+                        </a>
+                      )}
+                      {job.assignment_status && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <p className="text-sm text-muted-foreground">Freelancer selected · {job.assignment_status}</p>
+                          <FundEscrowButton job={job} token={token} />
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
     </main>
   );

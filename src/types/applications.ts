@@ -11,6 +11,7 @@ export type JobApplication = {
   freelancer_id: string;
   freelancer_username: string;
   created_at: string;
+  assignment_status?: "Assigned" | "Accepted" | null;
 };
 
 export type FreelancerApplication = {
@@ -19,6 +20,9 @@ export type FreelancerApplication = {
   job_title: string;
   description: string;
   applied_at: string;
+  assigned_ty?: boolean;
+  assignment_status?: "Assigned" | "Accepted" | null;
+  funded?: boolean;
 };
 
 export type ApplyToJobResponse = Application;

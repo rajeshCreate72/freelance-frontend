@@ -10,7 +10,6 @@ interface JobApplicationsProps {
 
 export default function JobApplications({ jobId }: JobApplicationsProps) {
   const token = useAuthToken();
-
   const {
     data: applications,
     isPending,
@@ -18,7 +17,6 @@ export default function JobApplications({ jobId }: JobApplicationsProps) {
     error,
     refetch,
   } = useJobApplications(jobId, token);
-
   const assignMutation = useAssignFreelancer(token);
 
   if (isPending) {
@@ -27,9 +25,17 @@ export default function JobApplications({ jobId }: JobApplicationsProps) {
 
   if (isError) {
     return (
-      <div>
-        <p>Failed to load applicants: {error.message}</p>
-        <button onClick={() => refetch()}>Retry</button>
+      <div className="space-y-3">
+        <p className="text-sm text-destructive">
+          Failed to load applicants: {error.message}
+        </p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="rounded-md border px-4 py-2 text-sm"
+        >
+          Retry
+        </button>
       </div>
     );
   }
@@ -38,12 +44,17 @@ export default function JobApplications({ jobId }: JobApplicationsProps) {
     return <p>No applications received for this job yet.</p>;
   }
 
-  function handleAssign(freelancerId: string) {
-    assignMutation.mutate({
-      jobId,
-      freelancerId,
-    });
-  }
+  const assignedApplication = applications.find(
+    (application) =>
+      application.assignment_status === "Assigned" ||
+      application.assignment_status === "Accepted",
+  );
+  const assignment = assignMutation.data;
+  const isAssigned = Boolean(assignedApplication || assignMutation.isSuccess);
+  const assignedFreelancerId =
+    assignedApplication?.freelancer_id ?? assignment?.freelancer_id;
+  const assignmentStatus =
+    assignedApplication?.assignment_status ?? assignment?.status;
 
   return (
     <section className="space-y-4">
@@ -51,39 +62,52 @@ export default function JobApplications({ jobId }: JobApplicationsProps) {
         Applicants ({applications.length})
       </h1>
 
+      {isAssigned && (
+        <p className="rounded-md border bg-muted/40 p-3 text-sm">
+          Freelancer selected
+          {assignmentStatus ? " · " + assignmentStatus : ""}
+          {assignedFreelancerId ? " · " + assignedFreelancerId : ""}
+        </p>
+      )}
+
       {applications.map((application) => (
         <article
           key={application.id}
-          className="flex items-center justify-between rounded-lg border p-4"
+          className="flex items-center justify-between gap-4 rounded-lg border p-4"
         >
           <div>
             <h2 className="font-medium">{application.freelancer_username}</h2>
-
             <p className="text-sm text-muted-foreground">
               Applied on {new Date(application.created_at).toLocaleDateString()}
             </p>
+            {application.assignment_status && (
+              <p className="mt-1 text-sm font-medium">
+                {application.assignment_status}
+              </p>
+            )}
           </div>
 
-          <button
-            type="button"
-            disabled={assignMutation.isPending}
-            onClick={() => handleAssign(application.freelancer_id)}
-            className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
-          >
-            {assignMutation.isPending ? "Assigning..." : "Assign"}
-          </button>
+          {!isAssigned && (
+            <button
+              type="button"
+              disabled={assignMutation.isPending}
+              onClick={() =>
+                assignMutation.mutate({ jobId, applicationId: application.id })
+              }
+              className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
+            >
+              {assignMutation.isPending &&
+              assignMutation.variables?.applicationId === application.id
+                ? "Assigning..."
+                : "Assign"}
+            </button>
+          )}
         </article>
       ))}
 
       {assignMutation.isError && (
         <p className="text-sm text-destructive">
           {assignMutation.error.message}
-        </p>
-      )}
-
-      {assignMutation.isSuccess && (
-        <p className="text-sm text-green-600">
-          Freelancer assigned successfully.
         </p>
       )}
     </section>

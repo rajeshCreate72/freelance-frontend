@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { useFreelancerApplications } from "@/hooks/queries/useFreelancerApplications";
 import ApplicationCard from "@/components/freelancers/dashboard/application-card";
+import { useAcceptAssignment } from "@/hooks/mutations/useAcceptAssignment";
 
 export default function ApplicationsList() {
   const token = useAuthToken();
+  const acceptMutation = useAcceptAssignment(token);
 
   const {
     data: applications,
@@ -66,7 +68,26 @@ export default function ApplicationsList() {
       ) : (
         <div className="grid gap-4">
           {applications.map((application) => (
-            <ApplicationCard key={application.id} application={application} />
+            <ApplicationCard
+              key={application.id}
+              application={application}
+              isAccepting={
+                acceptMutation.isPending &&
+                acceptMutation.variables === application.job_id
+              }
+              isAccepted={
+                application.assignment_status === "Accepted" ||
+                (acceptMutation.isSuccess &&
+                  acceptMutation.variables === application.job_id)
+              }
+              acceptError={
+                acceptMutation.isError &&
+                acceptMutation.variables === application.job_id
+                  ? acceptMutation.error.message
+                  : null
+              }
+              onAccept={() => acceptMutation.mutate(application.job_id)}
+            />
           ))}
         </div>
       )}

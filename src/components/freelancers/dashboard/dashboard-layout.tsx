@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoutButton } from "@/components/ui/logout";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -29,7 +30,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <div className="min-h-screen bg-muted/30">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:flex-row md:px-6">
-        <aside className="w-full shrink-0 md:w-60">
+        <aside className="w-full shrink-0 md:w-60 gap-y-4 flex flex-col">
           <div className="rounded-xl border bg-background p-4">
             <h2 className="mb-5 text-lg font-semibold">Freelancer Dashboard</h2>
 
@@ -56,6 +57,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               })}
             </nav>
           </div>
+          <LogoutButton />
         </aside>
 
         <main className="min-w-0 flex-1">{children}</main>
