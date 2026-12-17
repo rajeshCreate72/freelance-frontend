@@ -12,11 +12,14 @@ import { Buffer } from "buffer";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiCall } from "@/api";
 import { useWalletSignature } from "@/hooks/useWalletSignature";
+import {
+  decodeEscrowStatus,
+  deriveEscrowAddress,
+  encodeJobIdLE,
+  ESCROW_PROGRAM_ID,
+  type EscrowStatusRead,
+} from "@/lib/solana/escrow";
 import type { Job } from "@/types/client";
-
-const PROGRAM_ID = new PublicKey(
-  "HfXLi5zKpUUUuNfRiX5mC7YWURacwGFabfY27sd89DMq",
-);
 
 function integerBytes(value: bigint, length: number): Uint8Array {
   const bytes = new Uint8Array(length);
@@ -49,9 +52,11 @@ function formatSol(lamports: string): string {
 export default function FundEscrowButton({
   job,
   token,
+  escrowState,
 }: {
   job: Job;
   token: string | null;
+  escrowState: EscrowStatusRead | undefined;
 }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction, connected } = useWallet();
@@ -114,26 +119,13 @@ export default function FundEscrowButton({
       },
     });
 
-    const jobId = BigInt(job.solana_job_id);
     const amount = BigInt(job.budget_lamports);
     const freelancer = new PublicKey(job.freelancer_wallet_address);
-    const [escrow] = PublicKey.findProgramAddressSync(
-      [
-        Buffer.from("escrow"),
-        publicKey.toBuffer(),
-        Buffer.from(integerBytes(jobId, 8)),
-      ],
-      PROGRAM_ID,
-    );
+    const escrow = deriveEscrowAddress(publicKey, job.solana_job_id);
     const existingEscrow = await connection.getAccountInfo(escrow, "confirmed");
-    if (existingEscrow && !existingEscrow.owner.equals(PROGRAM_ID)) {
-      throw new Error(
-        "The derived escrow address is owned by an unexpected program.",
-      );
-    }
     const initializeData = Buffer.concat([
       await anchorDiscriminator("initialize_escrow"),
-      Buffer.from(integerBytes(jobId, 8)),
+      encodeJobIdLE(job.solana_job_id),
       freelancer.toBuffer(),
       Buffer.from(integerBytes(amount, 8)),
       Buffer.from(integerBytes(BigInt(deadlineSeconds), 8)),
@@ -141,7 +133,7 @@ export default function FundEscrowButton({
       Buffer.from(integerBytes(BigInt(reviewSeconds), 8)),
     ]);
     const initialize = new TransactionInstruction({
-      programId: PROGRAM_ID,
+      programId: ESCROW_PROGRAM_ID,
       keys: [
         { pubkey: publicKey, isSigner: true, isWritable: true },
         { pubkey: escrow, isSigner: false, isWritable: true },
@@ -150,7 +142,7 @@ export default function FundEscrowButton({
       data: initializeData,
     });
     const fundIx = new TransactionInstruction({
-      programId: PROGRAM_ID,
+      programId: ESCROW_PROGRAM_ID,
       keys: [
         { pubkey: publicKey, isSigner: true, isWritable: true },
         { pubkey: escrow, isSigner: false, isWritable: true },
@@ -160,8 +152,12 @@ export default function FundEscrowButton({
     });
 
     if (existingEscrow) {
-      const onChainStatus = existingEscrow.data[80];
-      if (onChainStatus === 0 || onChainStatus === 1) {
+      const onChainStatus = decodeEscrowStatus(
+        existingEscrow,
+        publicKey,
+        job.solana_job_id,
+      );
+      if (onChainStatus === "Funded" || onChainStatus === "Accepted") {
         // Funding already landed; retry only the backend's idempotent RPC verification.
         await apiCall("/jobs/" + job.id + "/escrow/verify-funding", {
           method: "POST",
@@ -171,7 +167,7 @@ export default function FundEscrowButton({
         setOpen(false);
         return;
       }
-      if (onChainStatus !== 5)
+      if (onChainStatus !== "Pending")
         throw new Error("The escrow exists in a state that cannot be funded.");
     }
     const transaction = existingEscrow
@@ -205,15 +201,14 @@ export default function FundEscrowButton({
     }
   }
 
-  if (job.funded)
-    return (
-      <span className="text-sm font-medium text-green-600">Escrow funded</span>
-    );
   if (
     job.assignment_status !== "Assigned" &&
     job.assignment_status !== "Accepted"
   )
     return null;
+  if (escrowState?.kind === "ready" && escrowState.status !== "Pending") {
+    return null;
+  }
 
   return (
     <>

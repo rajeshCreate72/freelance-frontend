@@ -31,13 +31,20 @@ import WalletBalance from "@/components/wallet/WalletBalance";
 import WalletNetworkStatus from "@/components/wallet/WalletNetworkStatus";
 import WalletLinkButton from "@/components/wallet/WalletLinkButton";
 import FundEscrowButton from "@/components/clients/dashboard/fund-escrow-button";
+import SyncEscrowButton from "@/components/clients/dashboard/sync-escrow-button";
+import EscrowStateLabel from "@/components/clients/dashboard/escrow-state-label";
+import { useEscrowStatuses } from "@/hooks/useEscrowStatuses";
 import type { Job } from "@/types/client";
+
+const EMPTY_JOBS: Job[] = [];
 
 export default function ClientDashboardPage() {
   const router = useRouter();
   const token = useAuthToken();
   const profileQuery = useClientProfile(token);
   const jobsQuery = useClientJobs(token);
+  const jobs = jobsQuery.data ?? EMPTY_JOBS;
+  const escrowStatuses = useEscrowStatuses(jobs);
   const queryClient = useQueryClient();
   const escrowSyncInFlight = useRef(new Set<string>());
   const createJobMutation = useCreateJob(token ?? "");
@@ -123,12 +130,11 @@ export default function ClientDashboardPage() {
     }
   }
 
+  const profile = profileQuery.data;
+
   if (token === undefined || !token) {
     return <p className="p-6">Redirecting to login...</p>;
   }
-
-  const profile = profileQuery.data;
-  const jobs = jobsQuery.data ?? [];
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -306,7 +312,13 @@ export default function ClientDashboardPage() {
                       {job.assignment_status && (
                         <div className="flex flex-wrap items-center gap-3">
                           <p className="text-sm text-muted-foreground">Freelancer selected · {job.assignment_status}</p>
-                          <FundEscrowButton job={job} token={token} />
+                          <EscrowStateLabel state={escrowStatuses[job.id]} />
+                          <SyncEscrowButton jobId={job.id} token={token} />
+                          <FundEscrowButton
+                            job={job}
+                            token={token}
+                            escrowState={escrowStatuses[job.id]}
+                          />
                         </div>
                       )}
                     </CardContent>

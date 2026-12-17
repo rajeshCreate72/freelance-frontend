@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { useClientJobs } from "@/hooks/queries/useClient";
 import { Button } from "@/components/ui/button";
+import SyncEscrowButton from "@/components/clients/dashboard/sync-escrow-button";
+import EscrowStateLabel from "@/components/clients/dashboard/escrow-state-label";
+import { useEscrowStatuses } from "@/hooks/useEscrowStatuses";
+import type { Job } from "@/types/client";
 import {
   Card,
   CardContent,
@@ -16,6 +20,8 @@ import {
 interface ClientJobDetailsProps {
   jobId: string;
 }
+
+const EMPTY_JOBS: Job[] = [];
 
 function formatLamports(value: string): string {
   const digits = value.trim();
@@ -34,6 +40,8 @@ function formatLamports(value: string): string {
 export default function ClientJobDetails({ jobId }: ClientJobDetailsProps) {
   const token = useAuthToken();
   const jobsQuery = useClientJobs(token);
+  const jobs = jobsQuery.data ?? EMPTY_JOBS;
+  const escrowStatuses = useEscrowStatuses(jobs);
 
   if (jobsQuery.isPending) {
     return <p className="p-6">Loading job...</p>;
@@ -58,7 +66,7 @@ export default function ClientJobDetails({ jobId }: ClientJobDetailsProps) {
     );
   }
 
-  const job = (jobsQuery.data ?? []).find((item) => item.id === jobId);
+  const job = jobs.find((item) => item.id === jobId);
 
   if (!job) {
     return (
@@ -77,9 +85,6 @@ export default function ClientJobDetails({ jobId }: ClientJobDetailsProps) {
     job.budget_lamports.length > 0
       ? job.budget_lamports
       : null;
-
-  const funded =
-    "funded" in job && typeof job.funded === "boolean" ? job.funded : null;
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-6">
@@ -110,13 +115,6 @@ export default function ClientJobDetails({ jobId }: ClientJobDetailsProps) {
             </section>
           )}
 
-          {funded !== null && (
-            <section>
-              <h2 className="font-semibold">Escrow</h2>
-              <p className="mt-1 text-sm">{funded ? "Funded" : "Not funded"}</p>
-            </section>
-          )}
-
           {!job.assignment_status && (
             <Link
               href={"/client/dashboard/jobs/" + job.id + "/applications"}
@@ -126,9 +124,13 @@ export default function ClientJobDetails({ jobId }: ClientJobDetailsProps) {
             </Link>
           )}
           {job.assignment_status && (
-            <p className="text-sm text-muted-foreground">
-              Freelancer selected · {job.assignment_status}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-muted-foreground">
+                Freelancer selected · {job.assignment_status}
+              </p>
+              <EscrowStateLabel state={escrowStatuses[job.id]} />
+              <SyncEscrowButton jobId={job.id} token={token} />
+            </div>
           )}
         </CardContent>
       </Card>
