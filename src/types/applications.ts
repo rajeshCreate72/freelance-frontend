@@ -19,6 +19,9 @@ export type FreelancerApplication = {
   job_id: string;
   job_title: string;
   description: string;
+  solana_job_id: string;
+  client_wallet_address?: string;
+  freelancer_wallet_address?: string;
   applied_at: string;
   assigned_ty?: boolean;
   assignment_status?: "Assigned" | "Accepted" | null;

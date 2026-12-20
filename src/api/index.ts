@@ -12,18 +12,27 @@ export async function apiCall<T>(
   path: string,
   options: ApiOptions = {},
 ): Promise<T> {
-  const headers: HeadersInit = {
-    "Content-Type": "application/json",
-  };
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
+  const headers = new Headers();
+
+  // The browser must set the multipart boundary for FormData requests.
+  if (!isFormData) {
+    headers.set("Content-Type", "application/json");
+  }
 
   if (options.token) {
-    headers.Authorization = `Bearer ${options.token}`;
+    headers.set("Authorization", `Bearer ${options.token}`);
   }
 
   const requestOptions: RequestInit = {
     method: options.method ?? "GET",
     headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
+    body: isFormData
+      ? (options.body as FormData)
+      : options.body
+        ? JSON.stringify(options.body)
+        : undefined,
   };
 
   const response = await fetch(`${API_URL}${path}`, requestOptions);
@@ -38,7 +47,7 @@ export async function apiCall<T>(
   if (response.status === 401 && options.token) {
     const refreshed = await refreshAuth();
 
-    headers.Authorization = `Bearer ${refreshed.access_token}`;
+    headers.set("Authorization", `Bearer ${refreshed.access_token}`);
 
     const retryResponse = await fetch(`${API_URL}${path}`, requestOptions);
 

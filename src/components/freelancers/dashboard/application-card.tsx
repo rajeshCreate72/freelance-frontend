@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { FreelancerApplication } from "@/types/applications";
+import JobSubmissionForm from "@/components/freelancers/dashboard/job-submission-form";
 
 interface ApplicationCardProps {
   application: FreelancerApplication;
@@ -69,6 +70,12 @@ export default function ApplicationCard({
           <p className="mt-2 text-sm text-destructive">{acceptError}</p>
         )}
       </div>
+
+      {assignmentStatus === "Accepted" && (
+        <div className="mt-4 border-t pt-4">
+          <JobSubmissionForm jobId={application.job_id} />
+        </div>
+      )}
     </article>
   );
 }

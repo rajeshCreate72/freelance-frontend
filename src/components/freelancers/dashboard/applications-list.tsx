@@ -73,20 +73,20 @@ export default function ApplicationsList() {
               application={application}
               isAccepting={
                 acceptMutation.isPending &&
-                acceptMutation.variables === application.job_id
+                acceptMutation.variables?.job_id === application.job_id
               }
               isAccepted={
                 application.assignment_status === "Accepted" ||
                 (acceptMutation.isSuccess &&
-                  acceptMutation.variables === application.job_id)
+                  acceptMutation.variables?.job_id === application.job_id)
               }
               acceptError={
                 acceptMutation.isError &&
-                acceptMutation.variables === application.job_id
+                acceptMutation.variables?.job_id === application.job_id
                   ? acceptMutation.error.message
                   : null
               }
-              onAccept={() => acceptMutation.mutate(application.job_id)}
+              onAccept={() => acceptMutation.mutate(application)}
             />
           ))}
         </div>

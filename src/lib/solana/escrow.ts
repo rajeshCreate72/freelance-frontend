@@ -62,6 +62,14 @@ export function deriveEscrowAddress(
   return address;
 }
 
+export async function anchorInstructionDiscriminator(name: string): Promise<Buffer> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`global:${name}`),
+  );
+  return Buffer.from(digest).subarray(0, 8);
+}
+
 function readU64LE(data: Buffer, offset: number): bigint {
   let value = BigInt(0);
   for (let i = 7; i >= 0; i--) {
