@@ -1,11 +1,8 @@
 "use client";
 
-import { useFreelancerReviews } from "@/hooks/queries/useFreelancerReviews";
+import { useFreelancerReviews } from "@/hooks/queries/shared/useFreelancerReviews";
 import ReviewCard from "./review-card";
-
-interface FreelancerReviewsProps {
-  freelancerId: string;
-}
+import type { FreelancerReviewsProps } from "@/interfaces/shared/reviews";
 
 export default function FreelancerReviews({
   freelancerId,

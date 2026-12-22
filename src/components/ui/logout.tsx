@@ -1,7 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
-import { useLogout } from "@/hooks/mutations/useLogout";
+import { useLogout } from "@/hooks/mutations/shared/useLogout";
 
 export function LogoutButton() {
   const logout = useLogout();

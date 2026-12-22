@@ -1,26 +1,13 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import type { Wave } from "@/types/shared/visualization";
 
 const VIEWBOX_WIDTH = 1440;
 const VIEWBOX_HEIGHT = 900;
 const PATH_WIDTH = 2080;
 const PATH_START_X = -320;
 const POINT_COUNT = 240;
-
-type Wave = {
-  id: string;
-  centerY: number;
-  amplitude: number;
-  cycles: number;
-  phase: number;
-  color: string;
-  opacity: number;
-  strokeWidth: number;
-  duration: number;
-  driftX: number;
-  driftY: number;
-};
 
 const waves: Wave[] = [
   {

@@ -1,11 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useJob } from "@/hooks/queries/useJob";
-
-interface JobDetailsProps {
-  id: string;
-}
+import { useJob } from "@/hooks/queries/shared/useJob";
+import type { JobDetailsProps } from "@/interfaces/shared/jobs";
 
 export default function JobDetails({ id }: JobDetailsProps) {
   const { data: job, isPending, isError, error, refetch } = useJob(id);

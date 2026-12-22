@@ -1,4 +1,4 @@
-import type { RefreshAuthRequest, RefreshAuthResponse } from "@/types/auth";
+import type { RefreshAuthRequest, RefreshAuthResponse } from "@/types/shared/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 

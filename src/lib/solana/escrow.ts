@@ -27,11 +27,23 @@ export const ESCROW_STATUSES = [
 
 export type EscrowStatus = (typeof ESCROW_STATUSES)[number];
 
+export type DecodedEscrowState = {
+  client: PublicKey;
+  freelancer: PublicKey;
+  amount: bigint;
+  status: EscrowStatus;
+  deadline: bigint;
+  gracePeriod: bigint;
+  reviewWindow: bigint;
+  completedAt: bigint;
+  jobId: bigint;
+};
+
 export type EscrowStatusRead =
   | { kind: "loading" }
   | { kind: "wallet-disconnected" }
   | { kind: "uninitialized" }
-  | { kind: "ready"; status: EscrowStatus; address: string }
+  | { kind: "ready"; status: EscrowStatus; address: string; state: DecodedEscrowState }
   | { kind: "error"; message: string };
 
 export function encodeJobIdLE(jobId: string): Buffer {
@@ -78,11 +90,15 @@ function readU64LE(data: Buffer, offset: number): bigint {
   return value;
 }
 
-export function decodeEscrowStatus(
+function readI64LE(data: Buffer, offset: number): bigint {
+  return data.readBigInt64LE(offset);
+}
+
+export function decodeEscrowState(
   account: AccountInfo<Buffer>,
   expectedClient: PublicKey,
   expectedJobId: string,
-): EscrowStatus {
+): DecodedEscrowState {
   if (!account.owner.equals(ESCROW_PROGRAM_ID)) {
     throw new Error("Escrow account is owned by a different program");
   }
@@ -109,5 +125,23 @@ export function decodeEscrowStatus(
   if (!status) {
     throw new Error("Escrow contains an unknown status");
   }
-  return status;
+  return {
+    client: new PublicKey(data.subarray(8, 40)),
+    freelancer: new PublicKey(data.subarray(40, 72)),
+    amount: readU64LE(data, 72),
+    status,
+    deadline: readI64LE(data, 81),
+    gracePeriod: readI64LE(data, 89),
+    reviewWindow: readI64LE(data, 97),
+    completedAt: readI64LE(data, 105),
+    jobId: readU64LE(data, ESCROW_JOB_ID_OFFSET),
+  };
+}
+
+export function decodeEscrowStatus(
+  account: AccountInfo<Buffer>,
+  expectedClient: PublicKey,
+  expectedJobId: string,
+): EscrowStatus {
+  return decodeEscrowState(account, expectedClient, expectedJobId).status;
 }

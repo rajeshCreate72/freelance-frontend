@@ -1,12 +1,7 @@
 import JobDetails from "@/components/jobs/job-details";
+import type { PublicJobPageProps } from "@/interfaces/shared/jobs";
 
-interface JobPageProps {
-  params: Promise<{
-    id: string;
-  }>;
-}
-
-export default async function JobPage({ params }: JobPageProps) {
+export default async function JobPage({ params }: PublicJobPageProps) {
   const { id } = await params;
 
   return <JobDetails id={id} />;

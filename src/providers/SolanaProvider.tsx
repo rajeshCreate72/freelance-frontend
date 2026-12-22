@@ -1,17 +1,18 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import {
   ConnectionProvider,
   WalletProvider,
 } from "@solana/wallet-adapter-react";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom";
+import type { SolanaProviderProps } from "@/interfaces/shared/providers";
 
 const endpoint =
   process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
 
-export default function SolanaProvider({ children }: { children: ReactNode }) {
+export default function SolanaProvider({ children }: SolanaProviderProps) {
   const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
 
   return (

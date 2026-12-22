@@ -1,10 +1,7 @@
-import ClientJobDetails from "@/components/clients/dashboard/client-job-details";
+import ClientJobDetails from "@/features/client/jobs/details/client-job-details";
+import type { ClientJobPageProps } from "@/interfaces/client/jobs";
 
-interface PageProps {
-  params: Promise<{ id: string }>;
-}
-
-export default async function ClientJobPage({ params }: PageProps) {
+export default async function ClientJobPage({ params }: ClientJobPageProps) {
   const { id } = await params;
   return <ClientJobDetails jobId={id} />;
 }

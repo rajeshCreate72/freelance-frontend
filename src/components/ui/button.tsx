@@ -3,17 +3,7 @@
 import * as React from "react";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cn } from "@/lib/utils";
-
-type ButtonProps = React.ComponentProps<typeof ButtonPrimitive> & {
-  variant?:
-    | "default"
-    | "outline"
-    | "secondary"
-    | "ghost"
-    | "destructive"
-    | "link";
-  size?: "default" | "sm" | "lg" | "icon";
-};
+import type { ButtonProps } from "@/types/shared/ui";
 
 function Button({
   className,

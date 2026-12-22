@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { UserRole } from "@/types/shared/auth";
 
 const AUTH_CHANGE_EVENT = "auth-change";
 
@@ -25,6 +26,11 @@ function getServerSnapshot() {
   return null;
 }
 
+function getRoleSnapshot(): UserRole | null {
+  const role = localStorage.getItem("role");
+  return role === "client" || role === "freelancer" ? role : null;
+}
+
 // Call this after changing or removing auth values in localStorage.
 export function notifyAuthChanged() {
   window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
@@ -33,4 +39,8 @@ export function notifyAuthChanged() {
 // Components using this hook receive updates when the token changes.
 export function useAuthToken() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+export function useAuthRole() {
+  return useSyncExternalStore(subscribe, getRoleSnapshot, getServerSnapshot);
 }

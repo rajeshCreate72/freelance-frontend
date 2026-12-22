@@ -5,12 +5,10 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { apiCall } from "@/api";
-import { useClientJobs, useClientProfile, clientQueryKeys } from "@/hooks/queries/useClient";
-import { useCreateJob } from "@/hooks/mutations/useCreateJob";
-import CreateJobForm, {
-  type CreateJobFormData,
-} from "@/components/clients/dashboard/CreateJobForm";
+import { syncEscrowState } from "@/api/shared/escrow";
+import { useClientJobs, useClientProfile, clientQueryKeys } from "@/hooks/queries/client/useClient";
+import { useCreateJob } from "@/hooks/mutations/client/useCreateJob";
+import CreateJobForm from "@/features/client/jobs/post-job/create-job-form";
 import { useAuthToken } from "@/hooks/useAuthToken";
 import { solToLamports } from "@/lib/utils";
 import { LogoutButton } from "@/components/ui/logout";
@@ -26,15 +24,17 @@ import {
 } from "@/components/ui/card";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import WalletConnectButton from "@/components/wallet/WalletConnectButton";
-import WalletBalance from "@/components/wallet/WalletBalance";
-import WalletNetworkStatus from "@/components/wallet/WalletNetworkStatus";
-import WalletLinkButton from "@/components/wallet/WalletLinkButton";
-import FundEscrowButton from "@/components/clients/dashboard/fund-escrow-button";
-import SyncEscrowButton from "@/components/clients/dashboard/sync-escrow-button";
-import EscrowStateLabel from "@/components/clients/dashboard/escrow-state-label";
+import WalletConnectButton from "@/features/wallet/components/WalletConnectButton";
+import WalletBalance from "@/features/wallet/components/WalletBalance";
+import WalletNetworkStatus from "@/features/wallet/components/WalletNetworkStatus";
+import WalletLinkButton from "@/features/wallet/components/WalletLinkButton";
+import FundEscrowButton from "@/features/client/jobs/escrow/fund-escrow-button";
+import SyncEscrowButton from "@/features/client/jobs/escrow/sync-escrow-button";
+import EscrowStateLabel from "@/features/client/jobs/escrow/escrow-state-label";
+import EscrowActionButton from "@/features/escrow/components/EscrowActionButton";
 import { useEscrowStatuses } from "@/hooks/useEscrowStatuses";
-import type { Job } from "@/types/client";
+import type { Job } from "@/types/client/jobs";
+import type { CreateJobFormData } from "@/types/client/jobs";
 
 const EMPTY_JOBS: Job[] = [];
 
@@ -56,14 +56,19 @@ export default function ClientDashboardPage() {
   }, [router, token]);
 
   useEffect(() => {
+    if (window.location.hash !== "#profile") return;
+    requestAnimationFrame(() => {
+      document.getElementById("profile")?.scrollIntoView({ block: "start" });
+    });
+  }, []);
+
+  useEffect(() => {
     if (!token || !jobsQuery.data) return;
 
-    // Only assigned jobs can have a canonical escrow PDA to verify. Jobs
-    // already marked funded have already been synchronized to the database.
+    // Re-read every assigned escrow so later on-chain state changes reach the DB.
     const jobsToSync = jobsQuery.data.filter(
       (job) =>
         Boolean(job.assignment_status) &&
-        job.funded !== true &&
         !escrowSyncInFlight.current.has(job.id),
     );
     if (jobsToSync.length === 0) return;
@@ -73,10 +78,7 @@ export default function ClientDashboardPage() {
     void Promise.all(
       jobsToSync.map(async (job) => {
         try {
-          const result = await apiCall<{ job_id: string; funded: boolean }>(
-            `/jobs/${job.id}/escrow/verify-funding`,
-            { method: "POST", token },
-          );
+          const result = await syncEscrowState(job.id, token);
           if (result.funded) {
             queryClient.setQueryData<Job[]>(clientQueryKeys.jobs, (current) =>
               current?.map((currentJob) =>
@@ -90,9 +92,8 @@ export default function ClientDashboardPage() {
         } catch (error) {
           const message =
             error instanceof Error ? error.message : "Escrow verification failed";
-          // An assigned job may not have been funded yet; that is an expected
-          // result while reconciling on dashboard load.
-          if (message.toLowerCase().includes("escrow is not funded")) return null;
+          // A pending escrow is expected before the client funds it.
+          if (message.toLowerCase().includes("pending")) return null;
           return message;
         } finally {
           escrowSyncInFlight.current.delete(job.id);
@@ -200,7 +201,7 @@ export default function ClientDashboardPage() {
         </aside>
 
         <div className="min-w-0 flex-1 space-y-6">
-          <section id="profile">
+          <section id="profile" className="scroll-mt-6">
             <Card>
               <CardHeader>
                 <CardTitle>Profile</CardTitle>
@@ -287,7 +288,9 @@ export default function ClientDashboardPage() {
               </Card>
             ) : (
               <div className="grid gap-4">
-                {jobs.map((job) => (
+                {jobs.map((job) => {
+                  const escrowState = escrowStatuses[job.id];
+                  return (
                   <Card key={job.id}>
                     <CardHeader>
                       <CardTitle>{job.title}</CardTitle>
@@ -319,11 +322,34 @@ export default function ClientDashboardPage() {
                             token={token}
                             escrowState={escrowStatuses[job.id]}
                           />
+                          {job.solana_job_id && job.freelancer_wallet_address && escrowState?.kind === "ready" && (
+                            <>
+                              {escrowState.status === "Completed" && (
+                                <EscrowActionButton
+                                  action="release_funds"
+                                  jobId={job.id}
+                                  solanaJobId={job.solana_job_id}
+                                  freelancerWalletAddress={job.freelancer_wallet_address}
+                                  token={token}
+                                />
+                              )}
+                              {(escrowState.status === "Funded" || escrowState.status === "Accepted") && (
+                                <EscrowActionButton
+                                  action="cancel_and_refund"
+                                  jobId={job.id}
+                                  solanaJobId={job.solana_job_id}
+                                  freelancerWalletAddress={job.freelancer_wallet_address}
+                                  token={token}
+                                />
+                              )}
+                            </>
+                          )}
                         </div>
                       )}
                     </CardContent>
                   </Card>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

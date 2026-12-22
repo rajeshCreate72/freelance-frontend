@@ -1,11 +1,8 @@
 "use client";
 
-import { useClientReviews } from "@/hooks/queries/useClientReviews";
+import { useClientReviews } from "@/hooks/queries/shared/useClientReviews";
 import ReviewCard from "./review-card";
-
-interface ClientReviewsProps {
-  clientId: string;
-}
+import type { ClientReviewsProps } from "@/interfaces/shared/reviews";
 
 export default function ClientReviews({ clientId }: ClientReviewsProps) {
   const {

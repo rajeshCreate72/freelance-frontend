@@ -1,7 +1,8 @@
 "use client";
 
 import { useWallet } from "@solana/wallet-adapter-react";
-import type { SignedWalletMessage, WalletNonceResponse } from "@/types/wallet";
+import { requestWalletNonce } from "@/api/shared/wallet";
+import type { SignedWalletMessage } from "@/types/shared/wallet";
 
 export function useWalletSignature() {
   const { publicKey, signMessage, connected } = useWallet();
@@ -18,25 +19,7 @@ export function useWalletSignature() {
     }
 
     // 1. Request a nonce from the backend
-    const nonceResponse = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/wallet/nonce`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          wallet_address: publicKey.toBase58(),
-        }),
-      },
-    );
-
-    if (!nonceResponse.ok) {
-      throw new Error("Failed to request wallet nonce");
-    }
-
-    const nonceData: WalletNonceResponse = await nonceResponse.json();
+    const nonceData = await requestWalletNonce(publicKey.toBase58(), accessToken);
 
     // 2. Convert the exact message returned by backend into bytes
     const messageBytes = new TextEncoder().encode(nonceData.message);

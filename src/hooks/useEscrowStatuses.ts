@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import {
-  decodeEscrowStatus,
+  decodeEscrowState,
   deriveEscrowAddress,
   type EscrowStatusRead,
 } from "@/lib/solana/escrow";
-import type { Job } from "@/types/client";
+import type { Job } from "@/types/client/jobs";
 
 export function useEscrowStatuses(jobs: readonly Job[]) {
   const { connection } = useConnection();
@@ -52,7 +52,7 @@ export function useEscrowStatuses(jobs: readonly Job[]) {
       try {
         const address = deriveEscrowAddress(publicKey, job.solana_job_id);
         const updateFromAccount = (
-          account: Parameters<typeof decodeEscrowStatus>[0] | null,
+          account: Parameters<typeof decodeEscrowState>[0] | null,
           slot?: number,
         ) => {
           if (!active) return;
@@ -68,14 +68,19 @@ export function useEscrowStatuses(jobs: readonly Job[]) {
           }
 
           try {
-            const status = decodeEscrowStatus(
+            const state = decodeEscrowState(
               account,
               publicKey,
               job.solana_job_id!,
             );
             setStatuses((current) => ({
               ...current,
-              [job.id]: { kind: "ready", status, address: address.toBase58() },
+              [job.id]: {
+                kind: "ready",
+                status: state.status,
+                address: address.toBase58(),
+                state,
+              },
             }));
           } catch (error) {
             setStatuses((current) => ({

@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
-import { useRegisterClientMutation } from "@/hooks/mutations/useAuthMutations";
+import { useRegisterClientMutation } from "@/hooks/mutations/shared/useAuthMutations";
 
 const inputClassName =
   "w-full rounded-sm border border-input bg-card px-4 py-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring";

@@ -2,11 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useAuthToken } from "@/hooks/useAuthToken";
-import { useCreateReview } from "@/hooks/mutations/useCreateReview";
-
-interface ReviewFormProps {
-  jobId: string;
-}
+import { useCreateReview } from "@/hooks/mutations/shared/useCreateReview";
+import type { ReviewFormProps } from "@/interfaces/shared/reviews";
 
 export default function ReviewForm({ jobId }: ReviewFormProps) {
   const token = useAuthToken();

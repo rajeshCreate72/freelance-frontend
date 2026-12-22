@@ -1,10 +1,5 @@
-import JobApplications from "@/components/clients/dashboard/job-applications";
-
-interface JobApplicationsPageProps {
-  params: Promise<{
-    id: string;
-  }>;
-}
+import JobApplications from "@/features/client/jobs/select-freelancer/job-applications";
+import type { JobApplicationsPageProps } from "@/interfaces/client/jobs";
 
 export default async function JobApplicationsPage({
   params,

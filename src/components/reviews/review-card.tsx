@@ -1,8 +1,4 @@
-import type { ReviewListItem } from "@/types/reviews";
-
-interface ReviewCardProps {
-  review: ReviewListItem;
-}
+import type { ReviewCardProps } from "@/interfaces/shared/reviews";
 
 export default function ReviewCard({ review }: ReviewCardProps) {
   return (

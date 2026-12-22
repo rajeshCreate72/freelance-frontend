@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -7,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner";
 import AppProviders from "@/providers/AppProviders";
 import "@solana/wallet-adapter-react-ui/styles.css";
 import Script from "next/script";
+import type { RootLayoutProps } from "@/interfaces/shared/providers";
 
 const futura = localFont({
   variable: "--font-futura",
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html
       lang="en"

@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 
 import { ThemeToggle } from "@/components/theme-toggle";
-import { useLoginMutation } from "@/hooks/mutations/useAuthMutations";
+import { useLoginMutation } from "@/hooks/mutations/shared/useAuthMutations";
 import { X } from "lucide-react";
 
 const inputClassName =

@@ -1,13 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import DashboardLayout from "@/components/freelancers/dashboard/dashboard-layout";
-
-interface FreelancerDashboardLayoutProps {
-  children: ReactNode;
-}
+import DashboardLayout from "@/features/freelancer/dashboard/dashboard-layout";
+import type { FreelancerDashboardLayoutProps } from "@/interfaces/freelancer/dashboard";
 
 export default function FreelancerDashboardLayout({
   children,

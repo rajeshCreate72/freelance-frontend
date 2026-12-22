@@ -1,7 +1,8 @@
 "use client";
 
-import { useJobs } from "@/hooks/queries/useJobs";
+import { useJobs } from "@/hooks/queries/shared/useJobs";
 import Link from "next/link";
+import ProfileAvatarLink from "@/components/ProfileAvatarLink";
 
 export default function JobsPage() {
   const { data, isPending, isError, error, refetch } = useJobs();
@@ -10,18 +11,21 @@ export default function JobsPage() {
   return (
     <main className="min-h-screen bg-background px-4 py-10 text-foreground sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <header className="mb-8">
-          <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">
-            Freelance / Escrow
-          </p>
+        <header className="mb-8 flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">
+              Freelance / Escrow
+            </p>
 
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            Browse jobs
-          </h1>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              Browse jobs
+            </h1>
 
-          <p className="mt-3 text-muted-foreground">
-            Explore projects and find your next opportunity.
-          </p>
+            <p className="mt-3 text-muted-foreground">
+              Explore projects and find your next opportunity.
+            </p>
+          </div>
+          <ProfileAvatarLink />
         </header>
 
         <div className="mb-6 flex items-center justify-between">
