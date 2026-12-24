@@ -100,7 +100,12 @@ export function useEscrowAction(token: string | null) {
           }
           const claimableAt =
             state.completedAt + state.reviewWindow + state.gracePeriod;
-          if (BigInt(Math.floor(Date.now() / 1000)) < claimableAt) {
+          const slot = await connection.getSlot("confirmed");
+          const chainTime = await connection.getBlockTime(slot);
+          if (chainTime === null) {
+            throw new Error("Could not read the current Solana time. Try again shortly.");
+          }
+          if (BigInt(chainTime) < claimableAt) {
             throw new Error(
               `Funds become claimable after ${new Date(Number(claimableAt) * 1000).toLocaleString()}.`,
             );
@@ -112,9 +117,15 @@ export function useEscrowAction(token: string | null) {
               `This escrow cannot be cancelled from ${state.status} state.`,
             );
           }
-          if (BigInt(Math.floor(Date.now() / 1000)) < state.deadline) {
+          const cancelAvailableAt = state.deadline + state.gracePeriod;
+          const slot = await connection.getSlot("confirmed");
+          const chainTime = await connection.getBlockTime(slot);
+          if (chainTime === null) {
+            throw new Error("Could not read the current Solana time. Try again shortly.");
+          }
+          if (BigInt(chainTime) <= cancelAvailableAt) {
             throw new Error(
-              `The client can cancel after ${new Date(Number(state.deadline) * 1000).toLocaleString()}.`,
+              `The client can cancel after ${new Date(Number(cancelAvailableAt) * 1000).toLocaleString()}.`,
             );
           }
         }
